@@ -12,7 +12,6 @@
 
 from __future__ import print_function
 import sys
-import os
 
 sys.path.append("../")
 import time
@@ -24,10 +23,10 @@ from DFRobot_RTK_4G import *
   UART_MODE
 '''
 ctype = I2C_MODE
-
+rtk = None
 if ctype == I2C_MODE:
-  I2C_1 = 0x01
-  rtk = DFRobot_RTK_4G_I2C(I2C_1, DEVICE_ADDR)
+  i2c_bus = 0x01
+  rtk = DFRobot_RTK_4G_I2C(i2c_bus, DEVICE_ADDR)
 elif ctype == UART_MODE:
   rtk = DFRobot_RTK_4G_UART(115200)
 
