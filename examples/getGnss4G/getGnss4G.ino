@@ -4,8 +4,8 @@
   * @copyright Copyright (c) 2010 DFRobot Co.Ltd (http://www.dfrobot.com)
   * @license The MIT License (MIT)
   * @author ZhixinLiu(zhixin.liu@dfrobot.com)
-  * @version V0.5.0
-  * @date 2024-10-28
+  * @version V1.0.1
+  * @date 2026-12-01
   * @url https://github.com/DFRobot/DFRobot_RTK_4G
   */
 

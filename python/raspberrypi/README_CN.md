@@ -240,8 +240,9 @@ python3 get_gnss.py
 
 ## 历史
 
+- 2026/12/01 - V1.0.1：修复 GNSS 原始数据分块读取问题。
 - 2024/10/28 - V0.1.0 版本
 
 ## 创作者
 
-Written by ZhixinLiu(zhixin.liu@dfrobot.com), 2024. (Welcome to our website)
+Written by ZhixinLiu(zhixin.liu@dfrobot.com), 2026. (Welcome to our website)

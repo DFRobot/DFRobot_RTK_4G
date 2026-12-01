@@ -5,8 +5,8 @@
 @copyright Copyright (c) 2010 DFRobot Co.Ltd (http://www.dfrobot.com)
 @license The MIT License (MIT)
 @author [ZhixinLiu](zhixin.liu@dfrobot.com)
-@version V1.0
-@date 2024-08-14
+@version V1.0.1
+@date 2026-12-01
 @url https://github.com/DFRobot/DFRobot_RTK_4G
 '''
 
@@ -601,34 +601,27 @@ class DFRobot_RTK_4G(object):
     @brief Get all GNSS data
     @return gnss all data
     '''
-    send = [0, 0]
     all_data = []
-    writelen = 0
+    offset = 0
     length = self.get_gnss_len()
     if length == 0:
+      self.write_reg(REG_ALL_MODE, [0x03])
       return all_data
     time.sleep(0.1)
-    if self.__uart_i2c == UART_MODE:
-      len1 = length // 250
-      len2 = length % 250
-      for num in range(len1 + 1):
-        read_len = len2 if num == len1 else 250
-        rslt = self.read_reg(REG_ALL, read_len)
-        all_data.extend(rslt)
-        writelen += 250
-    else:
-      len1 = length // 32
-      len2 = length % 32
-      for num in range(len1 + 1):
-        send[0] = (writelen >> 8) & 0x00FF
-        send[1] = writelen & 0x00FF
+    chunk_size = 250 if self.__uart_i2c == UART_MODE else 32
+    while offset < length:
+      read_len = min(chunk_size, length - offset)
+      if self.__uart_i2c != UART_MODE:
+        send = [(offset >> 8) & 0x00FF, offset & 0x00FF]
         self.write_reg(REG_ALL_LEN_H, send)
         time.sleep(0.001)
-        read_len = len2 if num == len1 else 32
-        rslt = self.read_reg(REG_ALL, read_len)
-        all_data.extend(rslt)
-        writelen += 32
+      rslt = self.read_reg(REG_ALL, read_len)
+      all_data.extend(rslt)
+      offset += read_len
+      if self.__uart_i2c != UART_MODE:
         time.sleep(0.001)
+    if self.__uart_i2c != UART_MODE:
+      self.write_reg(REG_ALL_MODE, [0x03])
     return ''.join(map(chr, all_data))
 
 

@@ -4,8 +4,8 @@
  * @copyright	Copyright (c) 2010 DFRobot Co.Ltd (http://www.dfrobot.com)
  * @license The MIT License (MIT)
  * @author [ZhixinLiu](zhixin.liu@dfrobot.com)
- * @version V1.0
- * @date 2023-03-07
+ * @version V1.0.1
+ * @date 2026-12-01
  * @url https://github.com/DFRobot/DFRobot_RTK_4G
  */
 #ifndef __DFROBOT_RTK_4G_H__
@@ -103,7 +103,7 @@ typedef struct {
 
 class DFRobot_RTK_4G {
 public:
-#define MAX_LEN       2200
+#define MAX_LEN       3000  // GNSS snapshot buffer size in the module firmware
 #define REG_YEAR_H    0
 #define REG_YEAR_L    1
 #define REG_MONTH     2

@@ -299,8 +299,9 @@ Micro:bit          |      √       | nonsupport uart |             |
 
 ## History
 
+- 2026/12/01 - Version V1.0.1 released. Fix GNSS raw data chunk reading.
 - 2024/10/28 - Version V0.1.0 released.
 
 ## Credits
 
-Written by ZhixinLiu(zhixin.liu@dfrobot.com), 2024. (Welcome to our website)
+Written by ZhixinLiu(zhixin.liu@dfrobot.com), 2026. (Welcome to our website)

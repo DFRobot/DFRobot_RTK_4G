@@ -4,8 +4,8 @@
  * @copyright	Copyright (c) 2010 DFRobot Co.Ltd (http://www.dfrobot.com)
  * @license The MIT License (MIT)
  * @author [ZhixinLiu](zhixin.liu@dfrobot.com)
- * @version V0.5.0
- * @date 2024-10-28
+ * @version V1.0.1
+ * @date 2026-12-01
  * @url https://github.com/DFRobot/DFRobot_RTK_4G
  */
 #include "DFRobot_RTK_4G.h"
@@ -385,85 +385,57 @@ char *DFRobot_RTK_4G::getGnssMessage(eGnssData_t mode)
 
 uint16_t DFRobot_RTK_4G::getGnssLen(void)
 {
-  uint8_t count               = 0;
-  uint8_t _sendData[TEMP_LEN] = { 0xAA };
+  uint8_t count = 0;
+  uint8_t mode  = 0xAA;
   // enter all data mode
-  writeReg(REG_ALL_MODE, _sendData, 1);
+  writeReg(REG_ALL_MODE, &mode, 1);
   delay(10);
   while (1) {
-    readReg(REG_ALL_MODE, _sendData, 1);
+    const int16_t status = readReg(REG_ALL_MODE, &mode, 1);
     delay(100);
-    if (_sendData[0] == 0x55) {
+    if (status == 0 && mode == 0x55) {
       break;
     }
     if (count++ > 20) {
       return 0;
     }
   }
-  readReg(REG_ALL_LEN_H, _sendData, 2);
-  return (uint16_t)_sendData[0] << 8 | _sendData[1];
+  uint8_t length[2];
+  if (readReg(REG_ALL_LEN_H, length, sizeof(length)) != 0) {
+    return 0;
+  }
+  return (uint16_t)length[0] << 8 | length[1];
 }
 
 void DFRobot_RTK_4G::getAllGnss(void)
 {
-  uint8_t  _sendData[300] = { 0 };
-  uint16_t len            = getGnssLen();
-  uint16_t old_len        = len;
+  uint8_t data[250];
+  const uint16_t length = getGnssLen();
+  const bool useI2c = __uartI2CFlag != UART_FLAG;
+  const uint8_t maxChunk = useI2c ? 32 : sizeof(data);
 
-  uint16_t i = 0;
-  if (__uartI2CFlag == UART_FLAG) {
-    uint8_t templen = len / 250;
-    if (len % 250 != 0) {
-      templen += 1;
-    }
-    for (uint16_t i = 0; i < templen; i++) {
-      if (i == (uint16_t)(templen - 1)) {
-        readReg(REG_ALL, _sendData, len % 250);
-        if (old_len < MAX_LEN) {
-          if (callback) {
-            callback((char *)_sendData, (uint8_t)(len % 250));
-          }
-        }
-        return;
-      } else {
-        readReg(REG_ALL, _sendData, 250);
-        if (old_len < MAX_LEN) {
-          if (callback) {
-            callback((char *)_sendData, (uint8_t)250);
-          }
-        }
+  if (length <= MAX_LEN) {
+    for (uint16_t offset = 0; offset < length;) {
+      const uint16_t remaining = length - offset;
+      const uint8_t chunk = remaining > maxChunk ? maxChunk : (uint8_t)remaining;
+      if (useI2c) {
+        uint8_t position[] = { (uint8_t)(offset >> 8), (uint8_t)offset };
+        writeReg(REG_ALL_LEN_H, position, sizeof(position));
       }
-    }
-  } else {
-    while (len) {
-      if (len > 32) {
-        _sendData[0] = i >> 8;
-        _sendData[1] = i;
-        writeReg(REG_ALL_LEN_H, _sendData, 2);
-        readReg(REG_ALL, _sendData, (uint8_t)32);
-        len -= 32;
-        i += 32;
-        if (old_len < MAX_LEN) {
-          if (callback) {
-            callback((char *)_sendData, (uint8_t)32);
-          }
-        }
-      } else {
-        _sendData[0] = i >> 8;
-        _sendData[1] = i;
-        writeReg(REG_ALL_LEN_H, _sendData, 2);
-        readReg(REG_ALL, _sendData, (uint8_t)len);
-        if (old_len < MAX_LEN) {
-          if (callback) {
-            callback((char *)_sendData, (uint8_t)len);
-          }
-        }
-        len = 0;
+      if (readReg(REG_ALL, data, chunk) != 0) {
+        break;
       }
+      if (callback) {
+        callback((char *)data, chunk);
+      }
+      offset += chunk;
     }
   }
-  _sendData[0] = 3;
-  writeReg(REG_ALL_MODE, _sendData, 1);
+
+  if (useI2c || length == 0) {
+    uint8_t mode = 3;
+    writeReg(REG_ALL_MODE, &mode, 1);
+  }
 }
 
 void DFRobot_RTK_4G::setUserName(const char *name, uint8_t len)
@@ -627,7 +599,7 @@ int16_t DFRobot_RTK_4G_I2C::readReg(uint8_t reg, uint8_t *data, uint8_t len)
       length = 0;
     }
   }
-  return 0;
+  return i == len ? 0 : -1;
 }
 
 #if defined(ARDUINO_AVR_UNO) || defined(ESP8266)
@@ -702,5 +674,5 @@ int16_t DFRobot_RTK_4G_UART::readReg(uint8_t reg, uint8_t *data, uint8_t len)
     }
   }
   _serial->flush();
-  return 0;
+  return -1;
 }
